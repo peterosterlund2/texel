@@ -1049,5 +1049,5 @@ PosGenerator::randomLegalSlowPath(const Position& startPos, Position& pos,
     }
 
     std::lock_guard<std::mutex> L(mutex);
-    os << fen << std::endl;
+    os << fen << '\n';
 }
