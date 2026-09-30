@@ -247,11 +247,11 @@ ProofKernel::findAll() {
 ProofKernel::SearchResult
 ProofKernel::search(int ply) {
     nodes++;
+    if (findFirst && nodes >= maxNodes)
+        return ABORT;
     if ((nodes & ((1ULL << 26) - 1)) == 0 && findFirst) {
         log << "nodes:" << nodes << " csp:" << nCSPs << std::endl;
         log << "path:" << path << std::endl;
-        if (nodes >= maxNodes)
-            return ABORT;
     }
 
     if (remainingMoves == 0 && isGoal()) {

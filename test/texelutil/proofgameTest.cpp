@@ -64,6 +64,7 @@ public:
     static void testFilter6();
     static void testFilter7();
     static void testFilterPath();
+    static void testFilterAbort();
     static void testPkSequence();
     static void testMultiBoard();
     static void testAttackedSq();
@@ -1673,6 +1674,22 @@ void ProofGameTest::testFilterPath() {
         ASSERT_EQ(Square(E1), pos.getKingSq(true));
         ASSERT_TRUE(pos.h1Castle());
     }
+}
+
+TEST(ProofGameTest, testFilterAbort) {
+    ProofGameTest::testFilterAbort();
+}
+
+void ProofGameTest::testFilterAbort() {
+    std::stringstream in;
+    in << "3R1R1N/1Q1qb3/8/pBpN1Q2/2RK2NQ/Pb2Q2B/b4qR1/n1n4k w - - 0 1\n";
+    std::stringstream out;
+    ProofGameFilter(1, 0, false, 2000).filterFens(in, out);
+    const std::string result = out.str();
+    ASSERT_TRUE(contains(result, "unknown:")) << result;
+    ASSERT_TRUE(contains(result, "fail:")) << result;
+    ASSERT_TRUE(contains(result, "info: aborted")) << result;
+    ASSERT_FALSE(contains(result, "kernel:")) << result;
 }
 
 TEST(ProofGameTest, testPkSequence) {

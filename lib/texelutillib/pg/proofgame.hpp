@@ -45,11 +45,14 @@ public:
     /** Create object to find a move path from a start to a goal position.
      * A position is considered to match the goal position even if move
      * numbers are different.
-     * @param initialPath  Only search for solutions starting with this path. */
+     * @param initialPath  Only search for solutions starting with this path.
+     * @param maxPkNodes   Maximum number of proof kernel search nodes, or -1
+     *                     to never give up. */
     ProofGame(const std::string& start, const std::string& goal,
               bool analyzeLastMoves,
               const std::vector<Move>& initialPath,
-              bool useNonForcedIrreversible = false, std::ostream& log = std::cout);
+              bool useNonForcedIrreversible = false, std::ostream& log = std::cout,
+              U64 maxPkNodes = -1);
     ProofGame(const ProofGame&) = delete;
     ProofGame& operator=(const ProofGame&) = delete;
 
@@ -154,7 +157,7 @@ private:
     static void computeLastMoves(const Position& startPos, Position& goalPos,
                                  bool useNonForcedIrreversible,
                                  std::vector<Move>& lastMoves,
-                                 std::ostream& log);
+                                 std::ostream& log, U64 maxPkNodes);
 
     /** Check that there are not too many pieces present. */
     static void validatePieceCounts(const Position& pos);

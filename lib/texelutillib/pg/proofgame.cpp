@@ -100,7 +100,8 @@ resetMoveCnt(Position& pos) {
 ProofGame::ProofGame(const std::string& start, const std::string& goal,
                      bool analyzeLastMoves,
                      const std::vector<Move>& initialPath,
-                     bool useNonForcedIrreversible, std::ostream& log)
+                     bool useNonForcedIrreversible, std::ostream& log,
+                     U64 maxPkNodes)
     : initialFen(start), initialPath(initialPath), log(log) {
     setRandomSeed(1);
 
@@ -118,7 +119,8 @@ ProofGame::ProofGame(const std::string& start, const std::string& goal,
     validatePieceCounts(goalPos);
 
     if (analyzeLastMoves)
-        computeLastMoves(startPos, goalPos, useNonForcedIrreversible, lastMoves, log);
+        computeLastMoves(startPos, goalPos, useNonForcedIrreversible, lastMoves, log,
+                         maxPkNodes);
 
     for (int p = Piece::WKING; p <= Piece::BPAWN; p++)
         goalPieceCnt[p] = BitBoard::bitCount(goalPos.pieceTypeBB((Piece::Type)p));
@@ -140,7 +142,7 @@ void
 ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
                             bool useNonForcedIrreversible,
                             std::vector<Move>& lastMoves,
-                            std::ostream& log) {
+                            std::ostream& log, U64 maxPkNodes) {
     while (true) {
         if (startPos == goalPos)
             break;
@@ -190,7 +192,7 @@ ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
             }
         }
 
-        auto knownIllegal = [&startPos,&goalPos,&log](const UnMove& um) -> bool {
+        auto knownIllegal = [&startPos,&goalPos,&log,maxPkNodes](const UnMove& um) -> bool {
             log << "Checking move: " << um << std::endl;
             Position tmpPos(goalPos);
             tmpPos.unMakeMove(um.move, um.ui);
@@ -201,16 +203,21 @@ ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
             ProofKernel pk(startPos, tmpPos, blocked, log);
             std::vector<ProofKernel::PkMove> kernel;
             std::vector<ProofKernel::ExtPkMove> extKernel;
-            auto searchRes = pk.findProofKernel(kernel, extKernel, -1);
-            if (searchRes != ProofKernel::EXT_PROOF_KERNEL && searchRes != ProofKernel::ABORT)
+            auto searchRes = pk.findProofKernel(kernel, extKernel, maxPkNodes);
+            if (searchRes == ProofKernel::ABORT)
+                throw NotImplementedError("aborted");
+            if (searchRes != ProofKernel::EXT_PROOF_KERNEL)
                 return true;
 
             bool ret;
             try {
-                ProofGame ps(TextIO::toFEN(startPos), TextIO::toFEN(tmpPos), true, {}, false, log);
+                ProofGame ps(TextIO::toFEN(startPos), TextIO::toFEN(tmpPos), true, {}, false,
+                             log, maxPkNodes);
                 auto opts = ProofGame::Options().setSmallCache(true).setMaxNodes(2);
                 ProofGame::Result result;
                 ret = ps.search(opts, result) == INT_MAX;
+            } catch (const NotImplementedError&) {
+                throw;
             } catch (ChessError&) {
                 ret = true;
             }

@@ -41,7 +41,8 @@ class ProofGameFilter {
     friend class ProofGameTest;
 public:
     /** Constructor. */
-    ProofGameFilter(int nWorkers = 1, U64 rndSeed = 0, bool rndKernel = false);
+    ProofGameFilter(int nWorkers = 1, U64 rndSeed = 0, bool rndKernel = false,
+                    U64 maxPkNodes = 8 * (1ULL << 30));
 
     /** Read a list of FENs from a stream and classify them as legal/illegal/unknown
      *  with regards to reachability from the starting position. */
@@ -191,6 +192,7 @@ private:
     const int nWorkers;   // Number of worker threads to use
     const int rndSeed;    // Random number seed
     const bool rndKernel; // If true, randomize proof kernel search
+    const U64 maxPkNodes; // Maximum number of proof kernel search nodes
     double startTime;     // Time when object was constructed
     int statusCnt[(int)Legality::nLegality] = { 0 };
 };

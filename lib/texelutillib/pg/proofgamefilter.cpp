@@ -63,8 +63,8 @@ ProofGameFilter::init() {
     infoStrData.push_back({ PROOF,      "proof"     });
 }
 
-ProofGameFilter::ProofGameFilter(int nWorkers, U64 rndSeed, bool rndKernel)
-    : nWorkers(nWorkers), rndSeed(rndSeed), rndKernel(rndKernel) {
+ProofGameFilter::ProofGameFilter(int nWorkers, U64 rndSeed, bool rndKernel, U64 maxPkNodes)
+    : nWorkers(nWorkers), rndSeed(rndSeed), rndKernel(rndKernel), maxPkNodes(maxPkNodes) {
     std::once_flag flag;
     call_once(flag, init);
     startTime = currentTime();
@@ -276,7 +276,7 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
         if (minCost == INT_MAX) {
             setIllegal("Other");
         } else {
-            ProofGame pg(TextIO::startPosFEN, line.fen, true, {}, true, log);
+            ProofGame pg(TextIO::startPosFEN, line.fen, true, {}, true, log, maxPkNodes);
             ProofGame::Result result;
             auto opts = ProofGame::Options().setSmallCache(true).setMaxNodes(2);
             minCost = pg.search(opts, result);
@@ -296,7 +296,7 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
 
                 std::vector<PkMove> kernel;
                 std::vector<ExtPkMove> extKernel;
-                auto res = pk.findProofKernel(kernel, extKernel, 8 * (1ULL << 30));
+                auto res = pk.findProofKernel(kernel, extKernel, maxPkNodes);
                 if (res == ProofKernel::FAIL) {
                     setIllegal("No proof kernel");
                     if (!kernel.empty()) {
