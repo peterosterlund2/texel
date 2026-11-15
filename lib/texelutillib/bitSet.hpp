@@ -26,7 +26,7 @@
 #ifndef BITSET_HPP_
 #define BITSET_HPP_
 
-#include <util/util.hpp>
+#include "util.hpp"
 #include "bitBoard.hpp"
 
 
