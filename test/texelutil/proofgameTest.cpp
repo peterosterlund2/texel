@@ -985,6 +985,11 @@ ProofGameTest::testLastMove() {
         ProofGame ps2(TextIO::startPosFEN, goal, true, {}, true);
         ASSERT_NE(goal, TextIO::toFEN(ps2.getGoalPos()));
     }
+    {
+        std::string goal = "r3k2r/ppp1pPpp/4N1P1/2KpP3/8/8/PPPP3P/R1BQ1BNR b kq - 0 1";
+        ProofGame ps1(TextIO::startPosFEN, goal, true, {}, true);
+        ASSERT_NE(goal, TextIO::toFEN(ps1.getGoalPos()));
+    }
 }
 
 TEST(ProofGameTest, testEnPassant) {

@@ -26,8 +26,7 @@
 #include "revmovegen.hpp"
 
 
-void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves,
-                          bool includeAllEpSquares) {
+void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves) {
     const int wtm = !pos.isWhiteMove(); // Other side makes the un-moves
     MoveList moveList;
     if (!pos.getEpSquare().isValid()) {
@@ -132,44 +131,39 @@ void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves,
 
     // Return possible en passant files as a bit mask. Bit 8 corresponds to "no en passant file"
     auto getEpMask = [&mustBeEpCapture](const Position& pos, const Move& m, int movingPiece,
-                                        int capturedPiece, bool includeAllEpSquares) -> int {
+                                        int capturedPiece) -> int {
         const int wtm = !pos.isWhiteMove(); // Other side makes the un-moves
         const int y = wtm ? 5 : 2; // En passant row
         const int dy = wtm ? 1 : -1;
         const int pawn  = wtm ? Piece::WPAWN : Piece::BPAWN;
         const int oPawn = wtm ? Piece::BPAWN : Piece::WPAWN;
 
-        U64 epFileMask = includeAllEpSquares ? 0xff : 0;
         bool isEp = false;
         int x = m.to().getX();
         if (mustBeEpCapture(m, movingPiece, capturedPiece) && m.to().getY() == y) {
             if (pos.getPiece(Square(x, y + dy)) == Piece::EMPTY &&
                 pos.getPiece(Square(x, y - dy)) == Piece::EMPTY) {
-                epFileMask |= 1 << m.to().getX();
                 isEp = true;
             } else
                 return 0; // Move invalid regardless of EP square
         }
 
         int mask = 1 << 8;
-        if (epFileMask != 0) {
-            int board[64];
-            for (Square i : AllSquares())
-                board[i.asInt()] = pos.getPiece(i);
-            board[m.from().asInt()] = movingPiece;
-            board[m.to().asInt()] = capturedPiece;
-            if (isEp)
-                board[Square(x, y - dy).asInt()] = oPawn;
-            while (epFileMask != 0) {
-                x = BitUtil::extractBit(epFileMask);
-                if (board[Square(x, y + dy).asInt()] != Piece::EMPTY ||
-                    board[Square(x, y     ).asInt()] != Piece::EMPTY ||
-                    board[Square(x, y - dy).asInt()] != oPawn)
-                    continue;
-                if ((x > 0 && board[Square(x - 1, y - dy).asInt()] == pawn) ||
-                    (x < 7 && board[Square(x + 1, y - dy).asInt()] == pawn))
-                    mask |= 1 << x;
-            }
+        int board[64];
+        for (Square i : AllSquares())
+            board[i.asInt()] = pos.getPiece(i);
+        board[m.from().asInt()] = movingPiece;
+        board[m.to().asInt()] = capturedPiece;
+        if (isEp)
+            board[Square(x, y - dy).asInt()] = oPawn;
+        for (x = 0; x < 8; x++) {
+            if (board[Square(x, y + dy).asInt()] != Piece::EMPTY ||
+                board[Square(x, y     ).asInt()] != Piece::EMPTY ||
+                board[Square(x, y - dy).asInt()] != oPawn)
+                continue;
+            if ((x > 0 && board[Square(x - 1, y - dy).asInt()] == pawn) ||
+                (x < 7 && board[Square(x + 1, y - dy).asInt()] == pawn))
+                mask |= 1 << x;
         }
         return mask;
     };
@@ -190,7 +184,7 @@ void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves,
             for (int castle = castleAddMask; ; castle = (castle - 1) & castleAddMask) {
                 ui.castleMask = baseCastleMask | castle;
 
-                U64 epMask = getEpMask(pos, m, movingPiece, ui.capturedPiece, includeAllEpSquares);
+                U64 epMask = getEpMask(pos, m, movingPiece, ui.capturedPiece);
                 while (epMask != 0) {
                     int epFile = BitUtil::extractBit(epMask);
                     ui.epSquare = epFile == 8 ? Square(-1) : Square(epFile, wtm ? 5 : 2);

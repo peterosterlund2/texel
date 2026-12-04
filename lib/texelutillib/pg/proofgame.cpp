@@ -148,7 +148,7 @@ ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
             break;
 
         std::vector<UnMove> unMoves;
-        RevMoveGen::genMoves(goalPos, unMoves, false);
+        RevMoveGen::genMoves(goalPos, unMoves);
 
         auto canAnalyze = [](const Position& pos) {
             return BitBoard::bitCount(pos.occupiedBB()) >= 25; // Hack to avoid expensive endgame positions
@@ -179,7 +179,7 @@ ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
                     continue;
                 } else {
                     std::vector<UnMove> unMoves2;
-                    RevMoveGen::genMoves(tmpPos, unMoves2, false);
+                    RevMoveGen::genMoves(tmpPos, unMoves2);
                     valid = !unMoves2.empty();
                 }
             }

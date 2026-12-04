@@ -49,11 +49,8 @@ struct UnMove {
  *  excluded from the result. */
 class RevMoveGen {
 public:
-    /** Generate list of moves leading to this position from other positions.
-     *  @param includeAllEpSquares  If true, also generate all possible en passant
-     *                              possibilities for the previous positions. */
-    static void genMoves(const Position& pos, std::vector<UnMove>& moves,
-                         bool includeAllEpSquare);
+    /** Generate list of moves leading to this position from other positions. */
+    static void genMoves(const Position& pos, std::vector<UnMove>& moves);
 
 private:
     /** Generate possible reverse moves from "pos". */

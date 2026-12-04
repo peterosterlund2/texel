@@ -39,7 +39,7 @@ public:
     static void testInvalidMoves();
 
 private:
-    static void genMoves(const Position& pos, std::vector<UnMove>& unMoves, bool includeEpSquare);
+    static void genMoves(const Position& pos, std::vector<UnMove>& unMoves);
 };
 
 class UnMoveCompare {
@@ -211,7 +211,7 @@ RevMoveGenTest::testMoves() {
         for (int i = 0; i < 2; i++) {
             Data d = i == 0 ? data : mirrorDataY(data);
             Position pos = TextIO::readFEN(d.fen);
-            genMoves(pos, unMoves, false);
+            genMoves(pos, unMoves);
             std::set<std::string> strs = extractMoves(unMoves);
             ASSERT_EQ(d.unmoves, strs) << d.fen;
         }
@@ -310,7 +310,7 @@ RevMoveGenTest::testCastleMask() {
         for (int i = 0; i < 2; i++) {
             Data d = i == 0 ? data : mirrorDataY(data);
             Position pos = TextIO::readFEN(d.fen);
-            genMoves(pos, unMoves, false);
+            genMoves(pos, unMoves);
             std::set<int> masks = extractMasks(unMoves, TextIO::uciStringToMove(d.move));
             ASSERT_EQ(d.masks, masks) << d.fen << " um:" << unMoves;
         }
@@ -342,10 +342,8 @@ RevMoveGenTest::testEpSquare() {
         std::string fen;
         Square fromSq;
         Square toSq;
-        int allEp; // 0=false, 1=true, 2=both
         UnMoveSet epMoves;
     };
-    const int both = 2;
 
     auto UM = [](const std::string& move, int captPiece, int castleMask, Square epSq) -> UnMove {
         UnMove um;
@@ -359,23 +357,21 @@ RevMoveGenTest::testEpSquare() {
 
     const Square invSq;
     std::vector<Data> v = {
-        { TextIO::startPosFEN, G8, invSq, both, { } },
-        { "4k3/8/1P6/8/8/8/8/4K3 b - - 0 1", invSq, B6, both, { UM("a5b6", empty, 0, B6), UM("c5b6", empty, 0, B6) } },
-        { "4k3/8/P7/8/8/8/8/4K3 b - - 0 1", invSq, A6, both, { UM("b5a6", empty, 0, A6) } },
-        { "4k3/8/7P/8/8/8/8/4K3 b - - 0 1", invSq, H6, both, { UM("g5h6", empty, 0, H6) } },
-        { "4k3/8/8/pPpP4/P1P5/8/8/4K3 b - - 0 1", invSq, B5, false, { } },
-        { "4k3/8/8/pPpP4/P1P5/8/8/4K3 b - - 0 1", invSq, B5, true, { UM("b4b5", empty, 0, C6) } },
-        { "4k3/8/8/1pPpP3/1P1P4/8/8/4K3 b - - 0 1", invSq, C5, true, { UM("c4c5", empty, 0, D6) } },
-        { "4k3/8/8/pPpP4/P1P5/7P/6P1/4K3 b - - 0 1", invSq, H3, true, { UM("h2h3", empty, 0, A6), UM("h2h3", empty, 0, C6) } },
-        { "4k3/8/1P6/Pp6/8/8/8/4K3 b - - 0 1", invSq, B6, both, { } },
-        { "4k3/1p6/1P6/P7/8/8/8/4K3 b - - 0 1", invSq, B6, both, { } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B4, B5, false, { } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B4, B5, true, { UM("b4b5", bpawn, 0, B6) } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", C5, B5, true, { UM("c5b5", bpawn, 0, B6) } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B6, B5, true, { } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B7, B5, true, { } },
-        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B8, B5, true, { UM("b8b5", bpawn, 0, B6) } },
-        { "4k3/8/8/pPpP4/P1P5/7P/8/4K3 b - - 0 1", G2, H3, true,
+        { TextIO::startPosFEN, G8, invSq, { } },
+        { "4k3/8/1P6/8/8/8/8/4K3 b - - 0 1", invSq, B6, { UM("a5b6", empty, 0, B6), UM("c5b6", empty, 0, B6) } },
+        { "4k3/8/P7/8/8/8/8/4K3 b - - 0 1", invSq, A6, { UM("b5a6", empty, 0, A6) } },
+        { "4k3/8/7P/8/8/8/8/4K3 b - - 0 1", invSq, H6, { UM("g5h6", empty, 0, H6) } },
+        { "4k3/8/8/pPpP4/P1P5/8/8/4K3 b - - 0 1", invSq, B5, { UM("b4b5", empty, 0, C6) } },
+        { "4k3/8/8/1pPpP3/1P1P4/8/8/4K3 b - - 0 1", invSq, C5, { UM("c4c5", empty, 0, D6) } },
+        { "4k3/8/8/pPpP4/P1P5/7P/6P1/4K3 b - - 0 1", invSq, H3, { UM("h2h3", empty, 0, A6), UM("h2h3", empty, 0, C6) } },
+        { "4k3/8/1P6/Pp6/8/8/8/4K3 b - - 0 1", invSq, B6, { } },
+        { "4k3/1p6/1P6/P7/8/8/8/4K3 b - - 0 1", invSq, B6, { } },
+        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B4, B5, { UM("b4b5", bpawn, 0, B6) } },
+        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", C5, B5, { UM("c5b5", bpawn, 0, B6) } },
+        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B6, B5, { } },
+        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B7, B5, { } },
+        { "3nk3/8/8/PR6/8/8/8/4K3 b - - 0 1", B8, B5, { UM("b8b5", bpawn, 0, B6) } },
+        { "4k3/8/8/pPpP4/P1P5/7P/8/4K3 b - - 0 1", G2, H3,
           { UM("g2h3", Piece::BQUEEN , 0, A6), UM("g2h3", Piece::BQUEEN , 0, C6),
             UM("g2h3", Piece::BROOK  , 0, A6), UM("g2h3", Piece::BROOK  , 0, C6),
             UM("g2h3", Piece::BBISHOP, 0, A6), UM("g2h3", Piece::BBISHOP, 0, C6),
@@ -383,14 +379,13 @@ RevMoveGenTest::testEpSquare() {
             UM("g2h3", Piece::BPAWN  , 0, A6), UM("g2h3", Piece::BPAWN  , 0, C6),
           }
         },
-        { "4k3/8/8/pPpP4/P1P5/8/8/R4RK1 b - - 0 1", E1, G1, false, { } },
-        { "4k3/8/8/pPpP4/P1P5/8/8/R4RK1 b - - 0 1", E1, G1, true,
+        { "4k3/8/8/pPpP4/P1P5/8/8/R4RK1 b - - 0 1", E1, G1,
           { UM("e1g1", empty, h1C, A6), UM("e1g1", empty, a1C|h1C, A6),
             UM("e1g1", empty, h1C, C6), UM("e1g1", empty, a1C|h1C, C6),
           }
         },
-        { "4k3/8/3R4/Pp6/8/8/8/4K3 b - - 0 1", B6, D6, true, { } },
-        { "4k3/8/3R4/Pp6/8/8/8/4K3 b - - 0 1", A6, D6, true,
+        { "4k3/8/3R4/Pp6/8/8/8/4K3 b - - 0 1", B6, D6, { } },
+        { "4k3/8/3R4/Pp6/8/8/8/4K3 b - - 0 1", A6, D6,
           { UM("a6d6", empty, 0, B6),
             UM("a6d6", Piece::BQUEEN , 0, B6),
             UM("a6d6", Piece::BROOK  , 0, B6),
@@ -399,21 +394,21 @@ RevMoveGenTest::testEpSquare() {
             UM("a6d6", Piece::BPAWN  , 0, B6),
           }
         },
-        { "2Rnk3/8/8/Pp6/8/8/8/4K3 b - - 0 1", B7, C8, true, { } },
-        { "1R1nk3/8/8/Pp6/8/8/8/4K3 b - - 0 1", A7, B8, true,
+        { "2Rnk3/8/8/Pp6/8/8/8/4K3 b - - 0 1", B7, C8, { } },
+        { "1R1nk3/8/8/Pp6/8/8/8/4K3 b - - 0 1", A7, B8,
           { UM("a7b8r", Piece::BQUEEN, 0, B6),
             UM("a7b8r", Piece::BROOK, 0, B6),
             UM("a7b8r", Piece::BBISHOP, 0, B6),
             UM("a7b8r", Piece::BKNIGHT, 0, B6),
           }
         },
-        { "rn1qkbnr/pb2pppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQkq e3 0 1", E2, E4, true,
+        { "rn1qkbnr/pb2pppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQkq e3 0 1", E2, E4,
           { UM("e2e4", empty, a1C|h1C|a8C|h8C, C6) }
         },
-        { "rn1qkbnr/pb2pp1p/8/1Pp5/3pP1pP/6P1/P1P2P2/RNBQKBNR b KQkq h3 0 1", E2, E4, true, { } },
-        { "rn1qkbnr/pb2pp1p/8/1Pp5/3pP1pP/6P1/P1P2P2/RNBQKBNR b KQkq h3 0 1", H2, H4, true,
+        { "rn1qkbnr/pb2pp1p/8/1Pp5/3pP1pP/6P1/P1P2P2/RNBQKBNR b KQkq h3 0 1", E2, E4, { } },
+        { "rn1qkbnr/pb2pp1p/8/1Pp5/3pP1pP/6P1/P1P2P2/RNBQKBNR b KQkq h3 0 1", H2, H4,
           { UM("h2h4", empty, a1C|h1C|a8C|h8C, C6) } },
-        { "rn2kbnr/pb2pppp/1q6/1Pp5/3pP3/6P1/PKP2P1P/RNBQ1BNR b kq e3 0 1", E2, E4, true, { } },
+        { "rn2kbnr/pb2pppp/1q6/1Pp5/3pP3/6P1/PKP2P1P/RNBQ1BNR b kq e3 0 1", E2, E4, { } },
     };
 
     auto mirrorDataY = [](const Data& d) {
@@ -421,7 +416,6 @@ RevMoveGenTest::testEpSquare() {
         mirror.fen = mirrorFenY(d.fen);
         mirror.fromSq = d.fromSq.isValid() ? d.fromSq.mirrorY() : Square();
         mirror.toSq = d.toSq.isValid() ? d.toSq.mirrorY() : Square();
-        mirror.allEp = d.allEp;
         for (const UnMove& um : d.epMoves) {
             UnMove mirrorUm;
             mirrorUm.move = mirrorMoveY(um.move);
@@ -436,14 +430,10 @@ RevMoveGenTest::testEpSquare() {
     for (const Data& data : v) {
         for (int i = 0; i < 2; i++) {
             Data d = i == 0 ? data : mirrorDataY(data);
-            for (int allEp = 0; allEp < 2; allEp++) {
-                if (d.allEp == allEp || d.allEp == both) {
-                    Position pos = TextIO::readFEN(d.fen);
-                    genMoves(pos, unMoves, allEp);
-                    UnMoveSet epMoves = extractEP(unMoves, d.fromSq, d.toSq);
-                    ASSERT_EQ(d.epMoves, epMoves) << d.fen << " allEp:" << allEp << " um:" << unMoves;
-                }
-            }
+            Position pos = TextIO::readFEN(d.fen);
+            genMoves(pos, unMoves);
+            UnMoveSet epMoves = extractEP(unMoves, d.fromSq, d.toSq);
+            ASSERT_EQ(d.epMoves, epMoves) << d.fen << " um:" << unMoves;
         }
     }
 }
@@ -500,8 +490,12 @@ RevMoveGenTest::testInvalidMoves() {
 
         // Illegal EP square
         { "rn1qkbnr/pb2pppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQkq - 0 1", E2, E4, { } },
-        { "rn1qkbnr/pb2pppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQkq e3 0 1", E2, E4, { UM("e2e4", empty, a1C|h1C|a8C|h8C, invSq) } },
-        { "rn1q1bnr/pb1kpppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQ - 0 1", E2, E4, { UM("e2e4", empty, a1C|h1C, invSq) } },
+        { "rn1qkbnr/pb2pppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQkq e3 0 1", E2, E4,
+          { UM("e2e4", empty, a1C|h1C|a8C|h8C, invSq), UM("e2e4", empty, a1C|h1C|a8C|h8C, C6) }
+        },
+        { "rn1q1bnr/pb1kpppp/8/1Pp5/3pP3/6P1/P1P2P1P/RNBQKBNR b KQ - 0 1", E2, E4,
+          { UM("e2e4", empty, a1C|h1C, invSq), UM("e2e4", empty, a1C|h1C, C6) }
+        },
         { "4k3/1q6/4K3/3pP3/8/8/8/8 w - d6 0 1", invSq, invSq, { } },
         { "4k3/1q6/5K2/3pP3/8/8/8/8 w - d6 0 1", invSq, invSq, { UM("d7d5", empty, 0, invSq)} },
 
@@ -539,7 +533,7 @@ RevMoveGenTest::testInvalidMoves() {
         for (int i = 0; i < 2; i++) {
             Data d = i == 0 ? data : mirrorDataY(data);
             Position pos = TextIO::readFEN(d.fen);
-            genMoves(pos, unMoves, false);
+            genMoves(pos, unMoves);
             UnMoveSet moves = filter(unMoves, d.fromSq, d.toSq);
             ASSERT_EQ(d.expected, moves) << d.fen << " um:" << unMoves;
         }
@@ -602,8 +596,8 @@ checkEPSquare(const Position& pos, const Move& move) {
 }
 
 void
-RevMoveGenTest::genMoves(const Position& pos, std::vector<UnMove>& unMoves, bool includeEpSquare) {
-    RevMoveGen::genMoves(pos, unMoves, includeEpSquare);
+RevMoveGenTest::genMoves(const Position& pos, std::vector<UnMove>& unMoves) {
+    RevMoveGen::genMoves(pos, unMoves);
 
     UnMoveSet umSet;
     umSet.insert(unMoves.begin(), unMoves.end());

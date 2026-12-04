@@ -810,7 +810,7 @@ doRevMoves(const std::string& fen) {
         std::cout << "Corrected FEN: " << correctedFen << std::endl;
 
     std::vector<UnMove> revMoves;
-    RevMoveGen::genMoves(pos, revMoves, true);
+    RevMoveGen::genMoves(pos, revMoves);
 
     for (const UnMove& um : revMoves) {
         std::string captP = TextIO::pieceToChar(um.ui.capturedPiece, true);
