@@ -276,7 +276,7 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
         if (minCost == INT_MAX) {
             setIllegal("Other");
         } else {
-            ProofGame pg(TextIO::startPosFEN, line.fen, true, {}, true, log, maxPkNodes);
+            ProofGame pg(TextIO::startPosFEN, line.fen, true, {}, false, log, maxPkNodes);
             ProofGame::Result result;
             auto opts = ProofGame::Options().setSmallCache(true).setMaxNodes(2);
             minCost = pg.search(opts, result);
