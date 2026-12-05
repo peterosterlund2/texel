@@ -1460,6 +1460,31 @@ void ProofGameTest::testFilter1c() {
     }
 }
 
+TEST(ProofGameTest, testFilterUnforcedLastCapture) {
+    const std::string goal = "r2qkbnr/1ppPpppp/p2p4/8/8/7P/PPPP1P1P/RNBQKBNR b KQkq - 0 1";
+    std::string line = goal + "\n";
+    ProofGameFilter filter;
+    for (int i = 0; i < 3; i++) {
+        std::istringstream in(line);
+        std::ostringstream out;
+        filter.filterFens(in, out);
+        line = out.str();
+    }
+
+    const std::string prefix = goal + " legal: proof: ";
+    ASSERT_TRUE(startsWith(line, prefix)) << line;
+    Position pos = TextIO::readFEN(TextIO::startPosFEN);
+    std::istringstream proof(line.substr(prefix.size()));
+    UndoInfo ui;
+    std::string token;
+    while (proof >> token) {
+        Move m = TextIO::stringToMove(pos, token);
+        ASSERT_FALSE(m.isEmpty()) << token;
+        pos.makeMove(m, ui);
+    }
+    EXPECT_TRUE(pos.drawRuleEquals(TextIO::readFEN(goal))) << TextIO::toFEN(pos);
+}
+
 void ProofGameTest::testFilter2() {
     std::vector<FilterData> v = {
         // Test that PATH is computed also in complicated cases

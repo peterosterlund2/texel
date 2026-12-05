@@ -258,6 +258,7 @@ ProofGame::computeLastMoves(const Position& startPos, bool useNonForcedIrreversi
             lastMoves.push_back(um.move);
             log << "New goalPos: " << TextIO::toFEN(goalPos) << std::endl;
         } else if (useNonForcedIrreversible && !validQuiet) {
+            lastMoveAssumed = true;
             const UnMove& um = unMoves[0];
             log << "Only irreversible moves possible, assuming move: " << um << std::endl;
             goalPos.unMakeMove(um.move, um.ui);

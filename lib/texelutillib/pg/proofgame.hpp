@@ -128,6 +128,8 @@ public:
 
     /** Return the goal position. */
     const Position& getGoalPos() const;
+    /** Return true if last-move analysis retracted an unforced move. */
+    bool getLastMoveAssumed() const;
 
     struct ShortestPathData {
         S8 pathLen[64];    // Distance to target square
@@ -152,8 +154,8 @@ public:
     static void staticInitialize();
 
 private:
-    /** Compute forced moves at the end of the proof game. Update goalPos to be
-     *  the position before the first of "lastMoves" is played. */
+    /** Compute forced moves and optionally assume an irreversible last move.
+     *  Update goalPos to the position before the first of "lastMoves" is played. */
     void computeLastMoves(const Position& startPos, bool useNonForcedIrreversible, U64 maxPkNodes);
 
     /** Check that there are not too many pieces present. */
@@ -296,7 +298,8 @@ private:
     Position goalPos;
     const std::vector<Move> initialPath;
     int goalPieceCnt[Piece::nPieceTypes];
-    std::vector<Move> lastMoves; // Forced moves after reaching goalPos to reach original goalPos
+    std::vector<Move> lastMoves; // Moves from the reduced goal to the original goal
+    bool lastMoveAssumed = false;
 
     U64 rndSeed;   // Random seed for breaking ties between equal priority nodes
 
@@ -381,6 +384,11 @@ private:
 inline const Position&
 ProofGame::getGoalPos() const {
     return goalPos;
+}
+
+inline bool
+ProofGame::getLastMoveAssumed() const {
+    return lastMoveAssumed;
 }
 
 inline bool

@@ -287,16 +287,9 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
                 std::vector<std::string>& proof = line.tokenData(PROOF);
                 proof = getMovePath(startPos, result.proofGame);
             } else {
-                U64 blocked;
-                if (!pg.computeBlocked(startPos, blocked))
-                    blocked = 0xffffffffffffffffULL; // If goal not reachable, consider all pieces blocked
-                ProofKernel pk(startPos, pg.getGoalPos(), blocked, log);
-                if (rndKernel)
-                    pk.setRandomSeed(rndSeed);
-
                 std::vector<PkMove> kernel;
                 std::vector<ExtPkMove> extKernel;
-                auto res = pk.findProofKernel(kernel, extKernel, maxPkNodes);
+                auto res = findKernel(startPos, pg, kernel, extKernel, log);
                 if (res == ProofKernel::FAIL) {
                     setIllegal("No proof kernel");
                     if (!kernel.empty()) {
@@ -310,14 +303,7 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
                     throw NotImplementedError("aborted");
                 } else {
                     line.tokenData(UNKNOWN).clear();
-                    std::vector<std::string>& kernelInfo = line.tokenData(KERNEL);
-                    kernelInfo.clear();
-                    for (const auto& m : kernel)
-                        kernelInfo.push_back(toString(m));
-                    std::vector<std::string>& extKernelInfo = line.tokenData(EXT_KERNEL);
-                    extKernelInfo.clear();
-                    for (const auto& m : extKernel)
-                        extKernelInfo.push_back(toString(m));
+                    line.setKernel(kernel, extKernel);
                 }
             }
         }
@@ -331,23 +317,72 @@ ProofGameFilter::computeExtProofKernel(const Position& startPos, Line& line,
     }
 }
 
+ProofKernel::SearchResult
+ProofGameFilter::findKernel(const Position& startPos, const ProofGame& pg,
+                            std::vector<PkMove>& kernel, std::vector<ExtPkMove>& extKernel,
+                            std::ostream& log) const {
+    U64 blocked;
+    if (!pg.computeBlocked(startPos, blocked))
+        blocked = 0xffffffffffffffffULL; // If goal not reachable, consider all pieces blocked
+    ProofKernel pk(startPos, pg.getGoalPos(), blocked, log);
+    if (rndKernel)
+        pk.setRandomSeed(rndSeed);
+    return pk.findProofKernel(kernel, extKernel, maxPkNodes);
+}
+
+Position
+ProofGameFilter::getPathGoal(const Position& startPos, Line& line, std::ostream& log) const {
+    const std::string start = TextIO::toFEN(startPos);
+
+    // Check if it is already known whether a non-forced last move was used when
+    // the proof kernel was constructed. If so, use the corresponding goal position.
+    {
+        int assumed = line.getStatusInt("assumed", -1);
+        if (assumed >= 0) {
+            ProofGame pg(start, line.fen, true, {}, assumed != 0, log);
+            return pg.getGoalPos();
+        }
+    }
+
+    // Assume searching with useNonForcedIrreversible == true works, which is usually the case.
+    // If this search fails, redo the search with useNonForcedIrreversible = false.
+    try {
+        ProofGame pg(start, line.fen, true, {}, true, log);
+        if (!pg.getLastMoveAssumed()) {
+            // No last move was assumed even though it was allowed,
+            // so no need to redo that goal position calculation.
+            return pg.getGoalPos();
+        }
+
+        std::vector<PkMove> kernel;
+        std::vector<ExtPkMove> extKernel;
+        if (findKernel(startPos, pg, kernel, extKernel, log) == ProofKernel::EXT_PROOF_KERNEL) {
+            line.setKernel(kernel, extKernel);
+            line.setStatusInt("assumed", 1);
+            return pg.getGoalPos();
+        }
+    } catch (const ChessError& e) {
+        log << e.what() << std::endl;
+    }
+
+    ProofGame pg(start, line.fen, true, {}, false, log);
+    line.setStatusInt("assumed", 0);
+    return pg.getGoalPos();
+}
+
 bool
 ProofGameFilter::computePath(const Position& startPos, Line& line,
                              std::ostream& log) const {
     if (!line.hasToken(EXT_KERNEL))
         return false;
 
-    std::vector<ExtPkMove> extKernel;
-    for (const std::string& s : line.tokenData(EXT_KERNEL))
-        extKernel.push_back(strToExtPkMove(s));
-
     const int initMaxNodes =  5000;
     const int maxMaxNodes = 250000;
 
     int oldMaxNodes = line.getStatusInt("N", 0);
-    line.eraseToken(STATUS);
     int maxNodes = clamp(oldMaxNodes * 19 / 16, initMaxNodes, maxMaxNodes);
     if (maxNodes <= oldMaxNodes) {
+        line.eraseToken(STATUS);
         line.tokenData(FAIL).clear();
         return false;
     }
@@ -355,10 +390,12 @@ ProofGameFilter::computePath(const Position& startPos, Line& line,
     try {
         log << "Finding path for " << line.fen << std::endl;
         Position initPos(startPos);
-        ProofGame pg(TextIO::toFEN(startPos), line.fen, true, {}, true, log);
-        Position goalPos = pg.getGoalPos();
+        Position goalPos = getPathGoal(startPos, line, log);
         initPos.setCastleMask(goalPos.getCastleMask());
 
+        std::vector<ExtPkMove> extKernel;
+        for (const std::string& s : line.tokenData(EXT_KERNEL))
+            extKernel.push_back(strToExtPkMove(s));
         enhanceExtKernel(extKernel, initPos, goalPos, log);
 
         MultiBoard brd(initPos);
@@ -415,6 +452,7 @@ ProofGameFilter::computePath(const Position& startPos, Line& line,
         std::vector<Move> movePath;
         computePath(brdVec, 0, brdVec.size() - 1, initPos, goalPos, pathOpts, movePath, log);
 
+        line.eraseToken(STATUS);
         line.eraseToken(INFO);
         std::vector<std::string>& path = line.tokenData(PATH);
         path = getMovePath(initPos, movePath);
@@ -430,6 +468,7 @@ ProofGameFilter::computePath(const Position& startPos, Line& line,
             line.eraseToken(FAIL);
             line.setStatusInt("N", maxNodes);
         } else {
+            line.eraseToken(STATUS);
             line.tokenData(FAIL).clear();
         }
         line.tokenData(INFO).clear();
@@ -1079,6 +1118,19 @@ ProofGameFilter::Line::getStatusInt(const std::string& name, int defVal) const {
         }
     }
     return defVal;
+}
+
+void
+ProofGameFilter::Line::setKernel(const std::vector<PkMove>& kernel,
+                                 const std::vector<ExtPkMove>& extKernel) {
+    std::vector<std::string>& kernelInfo = tokenData(KERNEL);
+    kernelInfo.clear();
+    for (const auto& m : kernel)
+        kernelInfo.push_back(toString(m));
+    std::vector<std::string>& extKernelInfo = tokenData(EXT_KERNEL);
+    extKernelInfo.clear();
+    for (const auto& m : extKernel)
+        extKernelInfo.push_back(toString(m));
 }
 
 void

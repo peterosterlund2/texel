@@ -109,6 +109,9 @@ private:
         /** Remove data for a given token type. */
         void eraseToken(Info tokType);
 
+        void setKernel(const std::vector<ProofKernel::PkMove>& kernel,
+                       const std::vector<ExtPkMove>& extKernel);
+
         /** Return a status value with given name, or default value
          *  if not present in this object. */
         int getStatusInt(const std::string& name, int defVal) const;
@@ -125,6 +128,18 @@ private:
      *  of an extended proof kernel. */
     void computeExtProofKernel(const Position& startPos, Line& line,
                                std::ostream& log) const;
+
+    /** Attempt to compute a proof kernel and an extended proof kernel. */
+    ProofKernel::SearchResult findKernel(const Position& startPos, const ProofGame& pg,
+                                         std::vector<ProofKernel::PkMove>& kernel,
+                                         std::vector<ExtPkMove>& extKernel, std::ostream& log) const;
+
+    /** When proving illegality, assuming a non-forced last move is not allowed,
+     *  but when trying to find a proof game it is a useful heuristic.
+     *  If the stored kernel is incompatible with useNonForcedIrreversible == true,
+     *  recompute and store a compatible kernel.
+     *  Return the possibly reduced goal position. */
+    Position getPathGoal(const Position& startPos, Line& line, std::ostream& log) const;
 
     /** Try to find a sequence of moves from "start" to "goal" using the
      *  ProofGame class. */
