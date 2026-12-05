@@ -115,10 +115,12 @@ TextIO::readFEN(const std::string& fen) {
             if (epSq.isValid()) {
                 if (pos.isWhiteMove()) {
                     if ((epSq.getY() != 5) || (pos.getPiece(epSq) != Piece::EMPTY) ||
+                            (pos.getPiece(epSq + 8) != Piece::EMPTY) ||
                             (pos.getPiece(epSq - 8) != Piece::BPAWN))
                         epSq = Square(-1);
                 } else {
                     if ((epSq.getY() != 2) || (pos.getPiece(epSq) != Piece::EMPTY) ||
+                            (pos.getPiece(epSq - 8) != Piece::EMPTY) ||
                             (pos.getPiece(epSq + 8) != Piece::WPAWN))
                         epSq = Square(-1);
                 }

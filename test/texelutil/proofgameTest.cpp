@@ -1017,6 +1017,14 @@ ProofGameTest::testEnPassant() {
         ASSERT_EQ("e2e4", TextIO::moveToUCIString(result.proofGame[4]));
     }
     {
+        // The e3 en passant square requires e2-e4, but a knight occupies e2
+        const std::string start = "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1";
+        const std::string goal = "4k3/8/8/8/3pP3/8/4N3/4K3 b - e3 0 1";
+        EXPECT_THROW({
+            ProofGame ps(start, goal, true, {});
+        }, ChessParseError);
+    }
+    {
         EXPECT_THROW({
             ProofGame ps(TextIO::startPosFEN, "4k3/8/8/1pP5/B7/1P6/8/4K3 w - b6 0 1", true, {});
         }, ChessError);

@@ -134,6 +134,12 @@ TEST(TextIOTest, testReadFEN) {
 
     pos = TextIO::readFEN("rnbqkbnr/pp1ppppp/8/8/2pPP3/3P4/PP3PPP/RNBQKBNR b KQkq d3 0 1");
     EXPECT_EQ(pos, TextIO::readFEN("rnbqkbnr/pp1ppppp/8/8/2pPP3/3P4/PP3PPP/RNBQKBNR b KQkq - 0 1"));
+
+    // The pawn's starting square must be empty after a double push
+    pos = TextIO::readFEN("4k3/8/8/8/3pP3/8/4N3/4K3 b - e3 0 1");
+    EXPECT_EQ(Square(-1), pos.getEpSquare());
+    pos = TextIO::readFEN("4k3/4n3/8/3Pp3/8/8/8/4K3 w - e6 0 1");
+    EXPECT_EQ(Square(-1), pos.getEpSquare());
 }
 
 TEST(TextIOTest, testMoveToString) {

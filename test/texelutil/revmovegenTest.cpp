@@ -363,6 +363,8 @@ RevMoveGenTest::testEpSquare() {
         { "4k3/8/7P/8/8/8/8/4K3 b - - 0 1", invSq, H6, { UM("g5h6", empty, 0, H6) } },
         { "4k3/8/8/pPpP4/P1P5/8/8/4K3 b - - 0 1", invSq, B5, { UM("b4b5", empty, 0, C6) } },
         { "4k3/8/8/1pPpP3/1P1P4/8/8/4K3 b - - 0 1", invSq, C5, { UM("c4c5", empty, 0, D6) } },
+        { "4k3/8/6P1/7p/8/8/8/4K3 b - - 0 1", G5, G6, { UM("g5g6", empty, 0, H6) } },
+        { "4k3/8/8/3P4/4P3/8/8/4K3 b - - 0 1", D3, E4, { } }, // d5 attacks e6, but dxe4 cannot be an ep capture
         { "4k3/8/8/pPpP4/P1P5/7P/6P1/4K3 b - - 0 1", invSq, H3, { UM("h2h3", empty, 0, A6), UM("h2h3", empty, 0, C6) } },
         { "4k3/8/1P6/Pp6/8/8/8/4K3 b - - 0 1", invSq, B6, { } },
         { "4k3/1p6/1P6/P7/8/8/8/4K3 b - - 0 1", invSq, B6, { } },
