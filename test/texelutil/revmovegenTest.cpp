@@ -511,6 +511,16 @@ RevMoveGenTest::testInvalidMoves() {
         { "3Rk3/8/8/8/4R3/8/8/4K3 b - - 0 1", invSq, invSq,
           { UM("e7d8r", bqueen, 0, invSq), UM("e7d8r", brook, 0, invSq), UM("e7d8r", bbishop, 0, invSq), UM("e7d8r", bknight, 0, invSq) }
         },
+
+        // A one-square king move can capture
+        { "4k3/8/8/8/8/8/4K3/8 b - - 0 1", E1, E2,
+          { UM("e1e2", empty, 0, invSq), UM("e1e2", bqueen, 0, invSq), UM("e1e2", brook, 0, invSq),
+            UM("e1e2", bbishop, 0, invSq), UM("e1e2", bknight, 0, invSq), UM("e1e2", bpawn, 0, invSq) }
+        },
+        // The extra queen uses the only missing pawn, so a third knight or queen is impossible
+        { "nn1qkq2/ppppppp1/8/8/4N3/8/8/4K3 b - - 0 1", C3, E4,
+          { UM("c3e4", empty, 0, invSq), UM("c3e4", brook, 0, invSq), UM("c3e4", bbishop, 0, invSq) }
+        },
     };
 
     auto mirrorDataY = [](const Data& d) {

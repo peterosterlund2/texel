@@ -138,12 +138,12 @@ void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves) {
         const int pawn  = wtm ? Piece::WPAWN : Piece::BPAWN;
         const int oPawn = wtm ? Piece::BPAWN : Piece::WPAWN;
 
-        bool isEp = false;
-        int x = m.to().getX();
-        if (mustBeEpCapture(m, movingPiece, capturedPiece) && m.to().getY() == y) {
-            if (pos.getPiece(Square(x, y + dy)) == Piece::EMPTY &&
+        if (mustBeEpCapture(m, movingPiece, capturedPiece)) {
+            int x = m.to().getX();
+            if (m.to().getY() == y &&
+                pos.getPiece(Square(x, y + dy)) == Piece::EMPTY &&
                 pos.getPiece(Square(x, y - dy)) == Piece::EMPTY) {
-                isEp = true;
+                return 1 << x;
             } else
                 return 0; // Move invalid regardless of EP square
         }
@@ -154,9 +154,7 @@ void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves) {
             board[i.asInt()] = pos.getPiece(i);
         board[m.from().asInt()] = movingPiece;
         board[m.to().asInt()] = capturedPiece;
-        if (isEp)
-            board[Square(x, y - dy).asInt()] = oPawn;
-        for (x = 0; x < 8; x++) {
+        for (int x = 0; x < 8; x++) {
             if (board[Square(x, y + dy).asInt()] != Piece::EMPTY ||
                 board[Square(x, y     ).asInt()] != Piece::EMPTY ||
                 board[Square(x, y - dy).asInt()] != oPawn)
@@ -188,8 +186,6 @@ void RevMoveGen::genMoves(const Position& pos, std::vector<UnMove>& moves) {
                 while (epMask != 0) {
                     int epFile = BitUtil::extractBit(epMask);
                     ui.epSquare = epFile == 8 ? Square(-1) : Square(epFile, wtm ? 5 : 2);
-                    if (mustBeEpCapture(m, movingPiece, ui.capturedPiece) && m.to() != ui.epSquare)
-                        continue;
                     if (!knownInvalid(pos, m, ui))
                         moves.push_back({m, ui});
                 }
