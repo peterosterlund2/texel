@@ -154,10 +154,7 @@ public:
 private:
     /** Compute forced moves at the end of the proof game. Update goalPos to be
      *  the position before the first of "lastMoves" is played. */
-    static void computeLastMoves(const Position& startPos, Position& goalPos,
-                                 bool useNonForcedIrreversible,
-                                 std::vector<Move>& lastMoves,
-                                 std::ostream& log, U64 maxPkNodes);
+    void computeLastMoves(const Position& startPos, bool useNonForcedIrreversible, U64 maxPkNodes);
 
     /** Check that there are not too many pieces present. */
     static void validatePieceCounts(const Position& pos);

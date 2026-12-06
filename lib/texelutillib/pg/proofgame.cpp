@@ -119,8 +119,7 @@ ProofGame::ProofGame(const std::string& start, const std::string& goal,
     validatePieceCounts(goalPos);
 
     if (analyzeLastMoves)
-        computeLastMoves(startPos, goalPos, useNonForcedIrreversible, lastMoves, log,
-                         maxPkNodes);
+        computeLastMoves(startPos, useNonForcedIrreversible, maxPkNodes);
 
     for (int p = Piece::WKING; p <= Piece::BPAWN; p++)
         goalPieceCnt[p] = BitBoard::bitCount(goalPos.pieceTypeBB((Piece::Type)p));
@@ -139,10 +138,7 @@ ProofGame::ProofGame(const std::string& start, const std::string& goal,
 }
 
 void
-ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
-                            bool useNonForcedIrreversible,
-                            std::vector<Move>& lastMoves,
-                            std::ostream& log, U64 maxPkNodes) {
+ProofGame::computeLastMoves(const Position& startPos, bool useNonForcedIrreversible, U64 maxPkNodes) {
     while (true) {
         if (startPos == goalPos)
             break;
@@ -192,7 +188,7 @@ ProofGame::computeLastMoves(const Position& startPos, Position& goalPos,
             }
         }
 
-        auto knownIllegal = [&startPos,&goalPos,&log,maxPkNodes](const UnMove& um) -> bool {
+        auto knownIllegal = [this,&startPos,maxPkNodes](const UnMove& um) -> bool {
             log << "Checking move: " << um << std::endl;
             Position tmpPos(goalPos);
             tmpPos.unMakeMove(um.move, um.ui);
