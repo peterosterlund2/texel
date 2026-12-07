@@ -445,7 +445,7 @@ handled recursively:
 1. The last move is a capture. Since there is a finite number of available
    captures, this does not lead to infinite recursion.
 
-2. The side to move in the goal position is in check. Since both sides cannot
+2. The side to move in the prior position is in check. Since both sides cannot
    check each other on every move indefinitely, this does not lead to infinite
    recursion either.
 
@@ -461,8 +461,8 @@ This algorithm can handle fairly complicated cases, for example:
 The white king is checked by the knight on b5, so the last move must have been a
 knight move from either c3 or d6 to b5. Proof kernel searches can determine that
 the last move was not a capture, because then the prior positions would not have
-a proof kernel. Since white is in check in the goal position, case 2 applies, so
-both prior positions are recursively analyzed. In both cases it is found that
+a proof kernel. Since black is in check before the knight move, case 2 applies,
+so both prior positions are recursively analyzed. In both cases it is found that
 the white bishop on c4 must have gotten there by capturing a piece, since
 otherwise the black king could have been captured. Proof kernel searches however
 show that all positions before a capture on c4 lack a proof kernel. Therefore it
